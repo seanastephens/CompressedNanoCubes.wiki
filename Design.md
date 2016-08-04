@@ -21,3 +21,33 @@ Here we are interested in the case where
                          -- the interval [0.75, 0.875].
 
 and `Summary` is a commutative monoid (anything that has a zero value and a (+); numbers, matrices, bloom filters, sets, ...). To put things a little more concretely, we want to answer questions like "How many people live in this area on the map?" but area might be more than 2D and "how many" might mean something a little different.
+
+In some cases it may be more natural to think of a cube as a curried function instead:
+
+    Cube :: DimensionKey -> (DimensionKey -> ... -> (DimensionKey -> Summary) ...)
+
+This is neat because we have an easy dummy implementation:
+
+    simpleCube(Key k):
+      summary = 0
+      for d in data:
+        if all(d.key in interval(dim) for dim in k):
+          summary += d.value
+      return summary
+
+Good for testing!
+
+Let's rephrase the cube this way:
+
+    CubeLayer<T> :: DimensionKey -> T
+    Cube :: CubeLayer<CubeLayer<CubeLayer<...<Summary>...>>>
+    lookup :: Cube -> [DimensionKey] -> Summary
+    lookup cube keys = reduce cube ($) keys -- Equivalent to cube(k1)(k2)(k3)...(kn)
+
+A nanocube now is basically a Cube in which each layer is a tree. A prefix compressed nanocube is one in which we use a prefix-tree instead of a straight tree. This gives the second implementation:
+
+    class TreeLayer<T>:
+      string key_piece
+      TreeLayer *zero_child
+      TreeLayer *one_child
+      T *next
